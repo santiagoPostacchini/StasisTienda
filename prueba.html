@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Prueba</title>
+<pre id="r">corriendo…</pre>
+<script type="module">
+import { idYoutube, esVideo, limpiar, sanear } from './util.js';
+const fallas = [];
+const igual = (a, b, msg) => { if (a !== b) fallas.push(`${msg}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); };
+
+// Links de video
+for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?t=3', 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+  'https://www.youtube.com/watch?list=x&v=dQw4w9WgXcQ', 'https://www.youtube.com/embed/dQw4w9WgXcQ']) igual(idYoutube(u), 'dQw4w9WgXcQ', u);
+igual(idYoutube('media/trailer.mp4'), null, 'mp4 no es YouTube');
+igual(esVideo('media/trailer.mp4'), true, 'mp4');
+igual(esVideo('media/x.MP4?v=2'), true, 'mp4 con query');
+igual(esVideo('media/captura.webp'), false, 'webp');
+igual(esVideo('data:image/webp;base64,AAAA'), false, 'data url');
+
+// limpiar(): lo exportado no lleva restos del editor ni de la vista
+const raiz = document.createElement('div');
+raiz.innerHTML = `<div class="visor"><img src="media/play.svg"></div><div class="tira"><div class="mini sel" data-src="a.jpg"></div></div>
+<div class="pista"><div class="mango" style="width:20%"></div></div><span class="pestana activa">Windows</span>
+<h1 id="nombre" data-e="" contenteditable="plaintext-only">Stasis</h1><div class="colapsable cerrado" data-rico="" contenteditable="true"><p>Hola</p></div>
+<div class="leer-mas">LEER MÁS</div><a class="tag fuera">Indie</a>`;
+const out = limpiar(raiz);
+const doc = document.createElement('div');
+doc.innerHTML = out;
+igual(out.includes('contenteditable'), false, 'sin contenteditable');
+igual(doc.querySelector('.visor').childElementCount, 0, 'visor vacío');
+igual(doc.querySelector('.sel, .cerrado, .fuera, .leer-mas'), null, 'sin clases ni elementos de la vista');
+igual(doc.querySelector('.mango').hasAttribute('style'), false, 'mango sin estilo');
+igual(doc.querySelector('.pestana').classList.contains('activa'), true, 'conserva la pestaña activa');
+igual(doc.querySelector('#nombre').textContent, 'Stasis', 'conserva el texto');
+igual(raiz.querySelector('[contenteditable]') !== null, true, 'no toca la ficha original');
+
+// sanear(): nada ejecutable entra a la página
+const s = document.createElement('div');
+s.append(sanear(`<img src="media/play.svg" onerror="alert(1)"><a href="javascript:alert(1)">x</a><script>alert(1)<\/script>
+<svg><a href="javascript:alert(1)"></a></svg><iframe src="https://example.com"></iframe>
+<div class="fondo" style="background-image:url(&quot;a.jpg&quot;)"><b data-e="">ok</b></div>`));
+igual(s.querySelector('script, svg, iframe'), null, 'saca script, svg e iframe');
+igual(s.querySelector('img').hasAttribute('onerror'), false, 'saca on*');
+igual(s.querySelector('a').hasAttribute('href'), false, 'saca javascript:');
+igual(s.querySelector('.fondo').style.backgroundImage.includes('a.jpg'), true, 'conserva el fondo');
+igual(s.querySelector('[data-e]').textContent, 'ok', 'conserva el contenido');
+
+document.getElementById('r').textContent = fallas.length ? `FALLA\n${fallas.join('\n')}` : 'OK: todas las pruebas pasaron';
+document.title = fallas.length ? 'FALLA' : 'OK';
+</script>

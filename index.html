@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ficha de tienda (maqueta)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<header class="cab-global">
+  <div class="cab-in">
+    <div class="logo" aria-label="Tienda">
+      <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="none" stroke="#c5c3c0" stroke-width="3"/><path d="M15 13l12 7-12 7z" fill="#c5c3c0"/></svg>
+      <span>STORE</span>
+    </div>
+    <nav class="supernav"><a class="activo">Tienda</a><a>Comunidad</a><a>Acerca de</a><a>Soporte</a></nav>
+    <div class="acciones"><a class="instalar">Instalar</a><a>iniciar sesión</a><span>|</span><a>idioma ▾</a></div>
+  </div>
+</header>
+
+<nav class="nav-tienda">
+  <div class="nav-in">
+    <span>Explorar</span><span>Recomendaciones</span><span>Categorías</span><span>Formas de jugar</span><span>Miscelánea</span>
+    <div class="buscar"><input type="text" placeholder="Buscar en la tienda" aria-label="Buscar en la tienda"><button type="button" aria-label="Buscar"><svg viewBox="0 0 20 20" width="18" height="18"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M13 13l5 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  </div>
+</nav>
+
+<div id="aviso" hidden>Estás viendo tu borrador guardado en este navegador; todavía no está publicado. <a href="?editar">Seguir editando</a></div>
+
+<main id="ficha"></main>
+
+<footer class="pie">
+  <div class="pie-in">Maqueta académica de una ficha de tienda de videojuegos. No es una tienda real: no vende, no procesa pagos y no está afiliada a ninguna plataforma.</div>
+</footer>
+
+<!-- Modo edición (?editar) -->
+<div id="editor" hidden>
+  <span class="ed-titulo">Edición</span>
+  <span class="ed-grupo" title="Para los textos con formato (Acerca de, Reseñas)">
+    <button type="button" data-cmd="h2">Título</button><button type="button" data-cmd="p">Párrafo</button><button type="button" data-cmd="bold"><b>N</b></button><button type="button" data-cmd="lista">• Lista</button><button type="button" data-cmd="imagen">Imagen</button>
+  </span>
+  <button type="button" id="ed-fondo">Fondo de página</button>
+  <button type="button" id="ed-exportar" class="principal">Exportar contenido.html</button>
+  <a id="ed-subir" target="_blank" rel="noopener" hidden>Subir a GitHub ↗</a>
+  <button type="button" id="ed-importar">Importar</button><input type="file" id="ed-archivo" accept=".html,text/html" hidden>
+  <button type="button" id="ed-restablecer">Restablecer</button>
+  <a href="./">Ver como visitante</a>
+  <span id="estado"></span>
+</div>
+
+<div id="herr" hidden>
+  <button type="button" data-acc="antes" title="Mover antes">◀</button><button type="button" data-acc="despues" title="Mover después">▶</button><button type="button" data-acc="duplicar" title="Duplicar">Duplicar</button><button type="button" data-acc="quitar" title="Quitar">✕</button><button type="button" data-acc="ojo"></button>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 id="dlg-tit">Cambiar imagen</h3>
+    <p id="dlg-tam"></p>
+    <label for="dlg-url">Link o ruta</label>
+    <input id="dlg-url" type="text" placeholder="https://… o media/archivo.jpg" autocomplete="off">
+    <p id="dlg-ayuda"></p>
+    <div class="dlg-botones">
+      <button type="button" id="dlg-elegir">Elegir archivo de la compu…</button>
+      <input type="file" id="dlg-archivo" accept="image/*" hidden>
+      <span class="esp"></span>
+      <button value="cancelar">Cancelar</button>
+      <button value="ok" class="principal">Aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="caja"><button type="button" class="caja-flecha izq" aria-label="Anterior">‹</button><img alt=""><button type="button" class="caja-flecha der" aria-label="Siguiente">›</button></dialog>
+
+</body>
+</html>
