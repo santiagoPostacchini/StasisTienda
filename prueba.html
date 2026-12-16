@@ -33,6 +33,9 @@ igual(doc.querySelector('.mango').hasAttribute('style'), false, 'mango sin estil
 igual(doc.querySelector('.pestana').classList.contains('activa'), true, 'conserva la pestaña activa');
 igual(doc.querySelector('#nombre').textContent, 'Stasis', 'conserva el texto');
 igual(raiz.querySelector('[contenteditable]') !== null, true, 'no toca la ficha original');
+const conMini = document.createElement('div');
+conMini.innerHTML = '<div class="mini" data-tipo="img" data-src="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,QUJD"></div>';
+igual(limpiar(conMini).split('QUJD').length - 1, 1, 'la imagen de una captura se exporta una sola vez');
 
 // sanear(): nada ejecutable entra a la página
 const s = document.createElement('div');
@@ -44,6 +47,20 @@ igual(s.querySelector('img').hasAttribute('onerror'), false, 'saca on*');
 igual(s.querySelector('a').hasAttribute('href'), false, 'saca javascript:');
 igual(s.querySelector('.fondo').style.backgroundImage.includes('a.jpg'), true, 'conserva el fondo');
 igual(s.querySelector('[data-e]').textContent, 'ok', 'conserva el contenido');
+
+// sanear(): links disfrazados (el navegador borra tabs/saltos y controles iniciales del esquema)
+const d = document.createElement('div');
+d.append(sanear(`<a href="java&#9;script:alert(1)">1</a><a href="jav&#10;ascript:alert(1)">2</a><a href="&#1;javascript:alert(1)">3</a>
+<area href="java&#9;script:alert(1)"><a href="https://ejemplo.com">ok</a><a href="media/trailer.mp4">ok</a>
+<img src="data:image/webp;base64,AAAA"><div class="mini" data-src="https://youtu.be/dQw4w9WgXcQ"></div>
+<span id="estado" style="position:fixed;inset:0">x</span><h1 id="nombre">n</h1>`));
+igual(d.querySelectorAll('[href*="script"]').length, 0, 'saca javascript: disfrazado');
+igual(d.querySelectorAll('a[href]').length, 2, 'conserva links http y rutas');
+igual(d.querySelector('img').getAttribute('src').startsWith('data:image/'), true, 'conserva imágenes data:');
+igual(d.querySelector('.mini').dataset.src, 'https://youtu.be/dQw4w9WgXcQ', 'conserva el link del trailer');
+igual(d.querySelector('#estado'), null, 'no deja ids que pisen los del editor');
+igual(d.querySelector('span').hasAttribute('style'), false, 'style sólo en el fondo');
+igual(d.querySelector('#nombre')?.textContent, 'n', 'conserva #nombre');
 
 document.getElementById('r').textContent = fallas.length ? `FALLA\n${fallas.join('\n')}` : 'OK: todas las pruebas pasaron';
 document.title = fallas.length ? 'FALLA' : 'OK';

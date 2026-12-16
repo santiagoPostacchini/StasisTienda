@@ -48,7 +48,7 @@
   <a id="ed-subir" target="_blank" rel="noopener" hidden>Subir a GitHub ↗</a>
   <button type="button" id="ed-importar">Importar</button><input type="file" id="ed-archivo" accept=".html,text/html" hidden>
   <button type="button" id="ed-restablecer">Restablecer</button>
-  <a href="./">Ver como visitante</a>
+  <a id="ed-ver" href="./">Ver como visitante</a>
   <span id="estado"></span>
 </div>
 
@@ -66,9 +66,10 @@
     <div class="dlg-botones">
       <button type="button" id="dlg-elegir">Elegir archivo de la compu…</button>
       <input type="file" id="dlg-archivo" accept="image/*" hidden>
+      <button type="button" id="dlg-quitar" hidden>Quitar fondo</button>
       <span class="esp"></span>
-      <button value="cancelar">Cancelar</button>
-      <button value="ok" class="principal">Aplicar</button>
+      <button type="button" id="dlg-cancelar">Cancelar</button>
+      <button class="principal">Aplicar</button>
     </div>
   </form>
 </dialog>

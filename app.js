@@ -21,13 +21,14 @@ async function kv(modo, op, ...args) {
     r.onerror = () => mal(r.error);
   });
 }
+// El borrador recuerda sobre qué versión publicada se hizo, para avisar si después se publicó otra.
+let publicado = '';
 const leerBorrador = () => kv('readonly', 'get', 'borrador');
-const guardarBorrador = html => kv('readwrite', 'put', html, 'borrador');
+const guardarBorrador = html => kv('readwrite', 'put', { html, base: publicado }, 'borrador');
 const borrarBorrador = () => kv('readwrite', 'delete', 'borrador');
 
 // ---------- Carga ----------
 async function cargar() {
-  let publicado;
   try {
     const r = await fetch('contenido.html', { cache: 'no-cache' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -40,17 +41,24 @@ async function cargar() {
   let borrador = null;
   try {
     borrador = await leerBorrador();
-    if (borrador === publicado) { await borrarBorrador(); borrador = null; } // ya está subido
+    if (borrador?.html === publicado) { await borrarBorrador(); borrador = null; } // ya está subido
   } catch (e) {
     console.error('No se pudo leer el borrador local', e);
     if (editando) avisar('⚠ Este navegador no deja guardar borradores: exportá antes de cerrar.');
   }
-  ficha.replaceChildren(sanear(borrador ?? publicado));
+  ficha.replaceChildren(sanear(borrador?.html ?? publicado));
+  const viejo = borrador && borrador.base !== publicado;
+  if (viejo) {
+    const txt = 'Tu borrador de este navegador es de antes de la última versión publicada (¿la subiste desde otra compu?). «Restablecer» muestra lo publicado.';
+    if (editando) avisar(`⚠ ${txt}`);
+    else $('#aviso').firstChild.textContent = `${txt} `;
+  }
   if (borrador && !editando) $('#aviso').hidden = false;
   preparar();
 }
 
 function preparar() {
+  $$('.mini', ficha).forEach(m => m.replaceChildren(elementoMedio(m.dataset.tipo, m.dataset.src, false)));
   espejarNombre();
   $$('.tono', ficha).forEach(tono);
   const primera = $('.mini', ficha);
@@ -304,16 +312,25 @@ let destino = null;
 function abrirMedio(d) {
   destino = d;
   const actual = d.img?.getAttribute('src') ?? d.mini?.dataset.src ?? d.fondo?.style.backgroundImage.slice(5, -2) ?? '';
-  $('#dlg-url').value = actual.startsWith('data:') ? '' : actual;
+  const campo = $('#dlg-url');
+  campo.value = actual.startsWith('data:') ? '' : actual;
+  campo.placeholder = actual.startsWith('data:') ? 'Ahora: imagen subida desde la compu (vacío = no cambiar)' : 'https://… o media/archivo.jpg';
   $('#dlg-tit').textContent = d.mini ? 'Trailer o captura' : d.fondo ? 'Fondo de la página' : 'Cambiar imagen';
   $('#dlg-tam').textContent = `Tamaño sugerido: ${d.img?.dataset.tam ?? (d.mini ? '1920 × 1080 (16:9)' : d.fondo ? '1438 × 810, oscuro hacia abajo' : 'hasta 600 px de ancho')}`;
   $('#dlg-ayuda').textContent = d.mini
     ? 'Para un video pegá un link de YouTube o la ruta de un .mp4 subido al repo (ej: media/trailer.mp4). Para una captura, elegí el archivo.'
-    : d.fondo ? 'Dejá el link vacío y Aplicar para quitar el fondo.' : 'Las fotos se achican a 1920 px y se guardan dentro de la ficha. Los GIF se guardan tal cual.';
-  dlg.returnValue = '';
+    : 'Las fotos se achican a 1920 px y se guardan dentro de la ficha. Los GIF se guardan tal cual.';
+  $('#dlg-quitar').hidden = !d.fondo;
   dlg.showModal();
 }
-dlg.addEventListener('close', () => { if (dlg.returnValue === 'ok') aplicar($('#dlg-url').value.trim()); });
+// Aplicar es el único botón de envío: Enter en el campo también aplica.
+$('form', dlg).addEventListener('submit', () => aplicar($('#dlg-url').value.trim()));
+$('#dlg-cancelar').addEventListener('click', () => dlg.close());
+$('#dlg-quitar').addEventListener('click', () => {
+  destino.fondo.style.backgroundImage = '';
+  guardarPronto();
+  dlg.close();
+});
 $('#dlg-elegir').addEventListener('click', () => $('#dlg-archivo').click());
 $('#dlg-archivo').addEventListener('change', async e => {
   const f = e.target.files[0];
@@ -321,7 +338,7 @@ $('#dlg-archivo').addEventListener('change', async e => {
   if (!f) return;
   try {
     aplicar(await comprimir(f));
-    dlg.close('archivo');
+    dlg.close();
   } catch (err) {
     console.error('No se pudo leer la imagen', err);
     alert(`No se pudo leer la imagen: ${err.message}`);
@@ -330,7 +347,7 @@ $('#dlg-archivo').addEventListener('change', async e => {
 
 function aplicar(url) {
   const d = destino;
-  if (!d || (!url && !d.fondo)) return;
+  if (!d || !url) return; // vacío = no cambiar (el fondo se quita con su botón)
   if (d.img) d.img.src = url;
   if (d.mini) {
     d.mini.dataset.src = url;
@@ -338,7 +355,7 @@ function aplicar(url) {
     d.mini.replaceChildren(elementoMedio(d.mini.dataset.tipo, url, false));
     mostrar(d.mini);
   }
-  if (d.fondo) d.fondo.style.backgroundImage = url ? `url(${JSON.stringify(url)})` : '';
+  if (d.fondo) d.fondo.style.backgroundImage = `url(${JSON.stringify(url)})`;
   if (d.rango) {
     const img = Object.assign(document.createElement('img'), { src: url, alt: '' });
     img.dataset.img = '';
@@ -363,7 +380,10 @@ async function comprimir(f) {
 }
 
 // Botones de formato (no roban el foco para no perder la selección).
-const enRico = () => getSelection().anchorNode?.parentElement?.closest('[data-rico]');
+const enRico = () => {
+  const n = getSelection().anchorNode;
+  return (n?.nodeType === Node.ELEMENT_NODE ? n : n?.parentElement)?.closest('[data-rico]');
+};
 $('.ed-grupo').addEventListener('mousedown', e => e.preventDefault());
 $('.ed-grupo').addEventListener('click', e => {
   const cmd = e.target.closest('button')?.dataset.cmd;
@@ -391,31 +411,54 @@ $('#ed-archivo').addEventListener('change', async e => {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f) return;
-  ficha.replaceChildren(sanear(await f.text()));
-  preparar();
-  guardarPronto();
+  try {
+    const nueva = sanear(await f.text());
+    if (!$('.pagina', nueva)) throw new Error('no parece un contenido.html exportado desde esta página');
+    if (!confirm('¿Reemplazar la ficha por la del archivo? Lo que no exportaste se pierde.')) return;
+    ficha.replaceChildren(nueva);
+    preparar();
+    guardarPronto();
+  } catch (err) {
+    console.error('No se pudo importar', err);
+    alert(`No se pudo importar: ${err.message}`);
+  }
 });
 $('#ed-restablecer').addEventListener('click', async () => {
+  clearTimeout(temporizador); // que un guardado pendiente no reviva el borrador
+  pendiente = false;
   if (!confirm('¿Descartar todos tus cambios no publicados y volver a lo que está en el repo?')) return;
   try { await borrarBorrador(); } catch (e) { console.error('No se pudo borrar el borrador', e); }
   location.reload();
 });
+$('#ed-ver').addEventListener('click', async e => {
+  e.preventDefault();
+  await guardarYa();
+  location.href = e.currentTarget.href;
+});
+// Arrastrar y soltar metería HTML con formato en los textos: sólo se pega.
+ficha.addEventListener('drop', e => { if (editando) e.preventDefault(); });
 
 const avisar = txt => { $('#estado').textContent = txt; };
-let temporizador;
+let temporizador, pendiente = false;
 function guardarPronto() {
+  pendiente = true;
   clearTimeout(temporizador);
   avisar('Guardando…');
-  temporizador = setTimeout(async () => {
-    try {
-      await guardarBorrador(limpiar());
-      avisar('Guardado en este navegador. Para publicarlo: Exportar y subir.');
-    } catch (e) {
-      console.error('No se pudo guardar el borrador', e);
-      avisar(`⚠ No se pudo guardar: ${e.message}. Exportá para no perder los cambios.`);
-    }
-  }, 400);
+  temporizador = setTimeout(guardarYa, 400);
 }
+async function guardarYa() {
+  clearTimeout(temporizador);
+  if (!pendiente) return;
+  pendiente = false;
+  try {
+    await guardarBorrador(limpiar());
+    avisar('Guardado en este navegador. Para publicarlo: Exportar y subir.');
+  } catch (e) {
+    console.error('No se pudo guardar el borrador', e);
+    avisar(`⚠ No se pudo guardar: ${e.message}. Exportá para no perder los cambios.`);
+  }
+}
+addEventListener('pagehide', guardarYa);
 
 // Pantallas más angostas que la ficha: se ve entera, achicada (no en edición: desacomoda la barrita).
 function encajar() { document.body.style.zoom = !editando && innerWidth < 1240 ? innerWidth / 1240 : ''; }

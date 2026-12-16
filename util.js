@@ -14,6 +14,7 @@ export function limpiar(raiz) {
   $$('.sel, .cerrado, .fuera', c).forEach(e => e.classList.remove('sel', 'cerrado', 'fuera'));
   $$('.leer-mas', c).forEach(e => e.remove());
   $('.visor', c)?.replaceChildren();
+  $$('.mini', c).forEach(m => m.replaceChildren()); // la miniatura se rehace desde data-src al cargar
   $('.mango', c)?.removeAttribute('style');
   return c.innerHTML;
 }
@@ -25,7 +26,24 @@ export function sanear(html) {
   t.innerHTML = html; // contenido inerte: no corre scripts ni carga nada
   $$('script, iframe, object, embed, link, meta, style, base, form, svg, math', t.content).forEach(e => e.remove());
   for (const e of $$('*', t.content)) {
-    for (const a of [...e.attributes]) if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name);
+    for (const a of [...e.attributes]) {
+      const n = a.name.toLowerCase();
+      const fuera = n.startsWith('on')
+        || (n === 'id' && a.value !== 'nombre') // los ids del editor no se pueden pisar
+        || (n === 'style' && !e.classList.contains('fondo'))
+        || (/^(href|src|data-src|poster|action|formaction|xlink:href)$/.test(n) && !urlSegura(a.value, n.endsWith('src')));
+      if (fuera) e.removeAttribute(a.name);
+    }
   }
   return t.content;
+}
+
+// Lista blanca de esquemas, resuelta como lo hace el navegador (ignora tabs, saltos y controles del esquema).
+function urlSegura(valor, esFuente) {
+  try {
+    const { protocol } = new URL(valor, location.href);
+    return ['http:', 'https:', 'mailto:'].includes(protocol) || (esFuente && ['data:', 'blob:'].includes(protocol));
+  } catch {
+    return false;
+  }
 }
