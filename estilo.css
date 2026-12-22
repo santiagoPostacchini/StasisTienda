@@ -74,7 +74,7 @@ button { font: inherit; }
 
 .col-glance { width: 375px; flex: none; display: flex; flex-direction: column; }
 .capsula { width: 375px; height: 175px; object-fit: cover; object-position: top; display: block; }
-.snippet { margin-top: 15px; padding-right: 16px; font-size: 14px; line-height: 19px; color: #c6d4df; white-space: pre-line; max-height: 95px; overflow: hidden; }
+.snippet { margin-top: 15px; padding-right: 16px; font-size: 14px; line-height: 19px; color: #c6d4df; white-space: pre-line; max-height: 114px; overflow: hidden; }
 .glance-datos { margin-top: 28px; }
 .fila { display: flex; line-height: 18px; }
 .fila .sub { flex: 0 0 141px; padding-right: 10px; font-size: 11px; text-transform: uppercase; color: #8f98a0; color: #798a95; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
