@@ -336,6 +336,10 @@ $('#dlg-archivo').addEventListener('change', async e => {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f) return;
+  if (f.type.startsWith('video/')) {
+    // Un video no entra en la ficha guardada: tiene que estar subido al repo (o en YouTube).
+    return alert('Los videos no se guardan dentro de la ficha. Escribí en el campo la ruta del video subido al repo, por ejemplo: media/trailer.mp4 (o pegá un link de YouTube).');
+  }
   try {
     aplicar(await comprimir(f));
     dlg.close();
